@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.example.authority.mapper.TeacherinfoMapper">
+
+    <!-- 通用查询映射结果 -->
+    <resultMap id="BaseResultMap" type="com.example.authority.entity.Teacherinfo">
+        <id column="id" property="id" />
+        <result column="name" property="name" />
+        <result column="employeeid" property="employeeid" />
+        <result column="department" property="department" />
+        <result column="evaluationtype" property="evaluationtype" />
+        <result column="positionlevel" property="positionlevel" />
+        <result column="teachingstandard" property="teachingstandard" />
+        <result column="researchstandard" property="researchstandard" />
+        <result column="msstandard" property="msstandard" />
+        <result column="evaluationmonth" property="evaluationmonth" />
+        <result column="teachingpoints" property="teachingpoints" />
+        <result column="researchpoints" property="researchpoints" />
+        <result column="mspoints" property="mspoints" />
+        <result column="excesspoints" property="excesspoints" />
+        <result column="compensation" property="compensation" />
+        <result column="yearid" property="yearid" />
+        <result column="employid" property="employid" />
+        <result column="remarks" property="remarks" />
+    </resultMap>
+
+</mapper>

@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.example.authority.mapper.PaperinfoMapper">
+
+    <!-- 通用查询映射结果 -->
+    <resultMap id="BaseResultMap" type="com.example.authority.entity.Paperinfo">
+        <id column="id" property="id" />
+        <result column="author" property="author" />
+        <result column="paperTitle" property="paperTitle" />
+        <result column="publishDate" property="publishDate" />
+        <result column="journalName" property="journalName" />
+        <result column="firstAuthor" property="firstAuthor" />
+        <result column="cfirstAuthor" property="cfirstAuthor" />
+        <result column="journalZone" property="journalZone" />
+        <result column="workload" property="workload" />
+        <result column="remark" property="remark" />
+        <result column="other" property="other" />
+        <result column="fileid" property="fileid" />
+        <result column="fileupload" property="fileupload" />
+        <result column="period" property="period" />
+        <result column="yearid" property="yearid" />
+        <result column="pictureid" property="pictureid" />
+        <result column="status" property="status" />
+        <result column="opinion" property="opinion" />
+        <result column="update_time" property="updateTime" />
+        <result column="statusid" property="statusid" />
+        <result column="nameid" property="nameid" />
+        <result column="employeeid" property="employeeid" />
+    </resultMap>
+
+</mapper>

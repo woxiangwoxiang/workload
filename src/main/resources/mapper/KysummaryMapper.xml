@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.example.authority.mapper.KysummaryMapper">
+
+    <!-- 通用查询映射结果 -->
+    <resultMap id="BaseResultMap" type="com.example.authority.entity.Kysummary">
+        <id column="id" property="id" />
+        <result column="department" property="department" />
+        <result column="name" property="name" />
+        <result column="point1" property="point1" />
+        <result column="point2" property="point2" />
+        <result column="point3" property="point3" />
+        <result column="point4" property="point4" />
+        <result column="point5" property="point5" />
+        <result column="point6" property="point6" />
+        <result column="summary" property="summary" />
+        <result column="remarks" property="remarks" />
+        <result column="nowyear" property="nowyear" />
+        <result column="employeeid" property="employeeid" />
+    </resultMap>
+
+</mapper>

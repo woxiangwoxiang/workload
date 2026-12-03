@@ -1,0 +1,1665 @@
+<script setup >
+import {computed, onMounted, reactive, ref} from 'vue'
+import {
+  Check,
+  CircleCloseFilled,
+  Delete,
+  Download,
+  Edit,
+  InfoFilled,
+  Plus,
+  Refresh,
+  Search,
+  Upload
+} from '@element-plus/icons-vue'
+  import request from '@/utils/request'
+  import {ElMessage, ElMessageBox} from 'element-plus'
+
+  import downloadExcel from '@/utils/downloads'
+
+  import 'md-editor-v3/lib/style.css';
+  import {useRoute} from "vue-router";
+  import router from '@/router'
+  const $router = router
+  const $route = useRoute()
+  // 弹框头部名称
+  const headerTitle = ref()
+  // 当前页数
+  const pageNum = ref(1)
+  // 每页展示量
+  const pageSize = ref(10)
+  // 分页数据总数
+  const total = ref(0)
+  // 表格数据
+  const tableData = ref([])
+  // 批量选择的数组
+  const multipleSelection = ref([])
+  // 是否禁用按钮
+  const disabled = ref(true)
+  // 是否展示弹框
+  const dialogVisible = ref(false)
+  // 定义关联列表
+  //定义查询值
+          //   nameList
+          const  name=ref('')
+  //   resultList
+  const  result=ref('')
+  // 表单数据定义
+  const form = reactive({
+                  id: undefined,
+                  name: undefined,
+                  feedbackinfo: undefined,
+                  content: undefined,
+                  status:'未处理',
+                  result: '',
+                  createTime: undefined,
+                  updateTime: undefined,
+                  reason: undefined,
+                  fileid: undefined,
+                  fileupload: undefined,
+  })
+  // 遍历多图片上传
+
+
+
+          //响应式数组
+          const imgListcontent = ref([])
+          //删除
+          const handleRemovecontent = (uploadFile, uploadFiles) => {
+            console.log(uploadFile, uploadFiles)
+          }
+          //预览
+          const handlePreviewcontent = (file) => {
+            console.log(file)
+          }
+          //上传成功
+          const handleSucesscontent= (res) => {
+                  imgListcontent .value[ imgListcontent .value.length- 1].url = res.data.url
+          }
+
+
+
+
+
+
+
+  // 表单样式
+  const formSize = ref('default')
+  // 表单ref标识数据
+  const ruleFormRef = ref()
+  // 自定义校验规则
+
+  // 表单校验规则
+  const rules = reactive({
+
+                          feedbackinfo: [{required: true, message: '必选项不能为空', trigger: 'blur'}],
+
+  })
+
+// 移动端检测
+const isMobile = ref(false)
+const checkMobile = () => {
+  isMobile.value = window.innerWidth <= 768
+}
+onMounted(() => {
+  checkMobile()
+  window.addEventListener('resize', checkMobile)
+})
+// 时间格式化
+const formatTime = (timeStr) => {
+  if (!timeStr) return ''
+  return timeStr.split(' ')[0]
+}
+// 图片预览
+const previewImage = (images, index) => {
+  currentPreviewImage.value = images[index].url
+  imagePreviewVisible.value = true
+}
+
+// 卡片展开/收起
+const toggleCardExpansion = (index) => {
+  // 在实际应用中，这里可以切换卡片的展开状态
+
+  console.log('Toggle card:', index)
+}
+  //新增方法
+  const handleAdd = async () => {
+    headerTitle.value = reactive('新增数据')
+    dialogVisible.value = true
+  }
+  // 修改方法
+  const handleUpdate = async (id) => {
+    dialogVisible.value = true
+    headerTitle.value = reactive('编辑数据')
+    const res = await request.get(`/feedback/${id}`)
+    Object.assign(form, res.data)
+
+
+
+    //响应式数组
+    imgListcontent  .value=JSON.parse(form. content)
+//响应式数组
+    imgListcontent.value=JSON.parse(form.content)
+    const currentUsername = await fetchAuthInfo(); // 获取当前用户名
+    let newReason = `${currentUsername}：`; // 初始化为当前用户名前缀
+
+    // 如果原有备注内容存在，则保留并添加新行
+    if (res.data.reason && res.data.reason.trim() !== '') {
+      newReason = `${res.data.reason}\n${newReason}`;
+    }
+
+    form.reason = newReason;
+
+
+
+
+
+
+  }
+  // 定义响应式数据
+  const nickname = ref('');
+  const roles = ref([]);
+
+  // 获取用户信息和角色列表
+  const fetchAuthInfo = async () => {
+    try {
+      const res = await request.get('/feedback/authInfo');
+      if (res.code === 200) {
+        nickname.value = res.data.nickname;
+        roles.value = res.data.roles;
+        console.log('用户姓名:', nickname.value);
+        console.log('角色列表:', roles.value);
+        return res.data.nickname; // 确保返回的是用户名
+      } else {
+        ElMessage.error('获取权限信息失败');
+      }
+    } catch (error) {
+      ElMessage.error('请求出错，请检查网络或服务状态');
+      console.error(error);
+    }
+  };
+  // 在页面加载时调用
+  onMounted(() => {
+    fetchAuthInfo();
+  });
+  // 是否为 admin 角色
+  const isAdmin = computed(() => roles.value.includes('admin'))
+
+  // 是否为 teacher 角色
+  const isTeacher = computed(() => roles.value.includes('teacher'))
+  // 是否为 user 角色
+  const isUser = computed(() => roles.value.includes('user'))
+
+  const handleRemarkInput = async (value) => {
+    const username = await fetchAuthInfo(); // 等待异步操作完成
+    const usernameWithColon = `${username}：`;
+
+    // 如果输入框为空，直接添加用户名
+    if (!value.trim()) {
+      form.reason = usernameWithColon;
+      return;
+    }
+
+    // 检查最后一行是否以用户名开头
+    const lines = value.split('\n');
+    const lastLine = lines[lines.length - 1];
+
+    if (!lastLine.startsWith(usernameWithColon)) {
+      // 确保不在第一行添加换行符
+      if (lines.length === 1 && lines[0] === '') {
+        form.reason = usernameWithColon;
+      } else {
+        form.reason = `${value}\n${usernameWithColon}`;
+      }
+    }
+  };
+  // 格式化备注
+  const formatRemark = (reason) => {
+    if (!reason) return '';
+    return reason.replace(/\n/g, '<br>');
+  };
+  // 审核方法
+  const handleApprove = async (row, msg) => {
+    const entity = row
+    entity.status = '已处理'
+    entity.result = msg
+    await request.put(`/feedback/${entity.id}`, entity)
+    ElMessage({
+      showClose: true,
+      message: `${msg}成功`,
+      type: 'success'
+    })
+  }
+  // 单个删除方法
+  const handleDel = async (id) => {
+    await request.delete(`/feedback/${id}`)
+    ElMessage({
+      showClose: true,
+      message: '删除成功',
+      type: 'success'
+    })
+    await load()
+  }
+  // 批量删除方法
+  const handleBatchDel = async () => {
+    const ids = []
+    multipleSelection.value.forEach((row) => {
+      ids.push(row.id)
+    })
+    await request.delete(`/feedback/batch/${ids}`)
+    ElMessage({
+      showClose: true,
+      message: '批量删除成功',
+      type: 'success'
+    })
+    await load()
+  }
+
+  // 分页查询方法（初始化方法，页面加载成功以后就调用的方法）
+  const load = async () => {
+    const res = await request.get('/feedback/page', {
+      params: {
+
+        pageNum: pageNum.value,
+        pageSize: pageSize.value,
+        name:name.value,
+        result:result.value,
+  }
+  })
+    pageNum.value = res.data.current
+    pageSize.value = res.data.size
+    total.value = res.data.total
+    tableData.value = res.data.records
+  }
+  // 加载页面初始化调用load方法
+  load()
+
+  // 清空查询数据重置方法
+  const handleReset = () => {
+        name.value=''
+    result.value=''
+    load()
+  }
+  // 修改每页展示的数据量方法
+  const handleSizeChange = (size) => {
+    pageSize.value = size
+    load()
+  }
+  // 翻页方法
+  const handleCurrentChange = (current) => {
+    pageNum.value = current
+    load()
+  }
+  // 多选按钮处理方法
+  const handleSelectionChange = (val) => {
+    multipleSelection.value = val
+    disabled.value = val.length === 0
+  }
+
+  // 关闭弹框提示方法
+  const handleClose = (done) => {
+    ElMessageBox.confirm('确定关闭窗口?')
+        .then(() => {
+          handleResetForm(ruleFormRef.value)
+        })
+        .then(() => {
+          done()
+        })
+        .catch(() => {
+          // catch error
+        })
+  }
+
+
+  // 提交表单校验方法
+  const handleSubmitForm = async (formEl) => {
+    if (!formEl) return
+
+    if( imgListcontent .value.length>0){
+      form.content=JSON.stringify( imgListcontent .value)
+    }else {
+      form.content=''
+    }
+
+
+
+
+    await formEl.validate(async (valid, fields) => {
+      if (valid) {
+        await request({
+          method: form.id ? 'put' : 'post',
+          url: form.id ? `/feedback/${form.id}` : '/feedback',
+          data: form
+        })
+        ElMessage({
+          showClose: true,
+          message: '操作成功',
+          type: 'success'
+        })
+        await handleResetForm(formEl)
+      } else {
+        console.log('error submit!', fields)
+      }
+    })
+  }
+  // 批量导入读数据写到后端数据库中
+  const beforeBatchUpload = async (file) => {
+    let fd = new FormData()
+    fd.append('file', file)
+    await request.post('/feedback/batch/upload', fd, {
+      headers: {
+        'Content-Type': 'multipart/form-data'
+      }
+    })
+    ElMessage({
+      showClose: true,
+      message: '上传成功',
+      type: 'success'
+    })
+    await load()
+  }
+  // 批量导出方法
+  const handleBatchExport = async () => {
+    const ids = multipleSelection.value.map((row) => row.id)
+    const res = await request(
+        {
+          url: `/feedback/batch/export/${ids}`,
+          method: 'get',
+          responseType: 'blob'
+        } //在请求中加上这一行，特别重要
+    )
+    downloadExcel(res, '导出数据表')
+  }
+  // 取消弹框方法
+  const handleResetForm = async (formEl) => {
+    if (!formEl) return
+    formEl.resetFields()
+                  imgListcontent.value  = []
+
+    Object.assign(form,
+        {
+                        id: undefined,
+                        name: undefined,
+                        feedbackinfo: undefined,
+                        content: undefined,
+                        status:'未处理',
+                        result: undefined,
+                        createTime: undefined,
+                        updateTime: undefined,
+                        reason: undefined,
+                        fileid: undefined,
+                        fileupload: undefined,
+        }
+    )
+    // formEl.clearValidate("img")
+    dialogVisible.value = false
+    await load()
+  }
+
+  // 文件上传方法
+  const uploadfileupload= async (file) => {
+    let fd = new FormData()
+    fd.append('file', file)
+    const res = await request.post('/file/upload', fd, {
+      headers: {
+        'Content-Type': 'multipart/form-data'
+      }
+    })
+    ElMessage({
+      showClose: true,
+      message: '上传成功',
+      type: 'success'
+    })
+
+    if (res.data && res.data.url && res.data.filename) {
+      form.fileupload = res.data.url; // 保存 URL
+      form.fileid = res.data.filename; // 更新当前弹框的 form.fileName
+    } else {
+      form.fileupload = '未知 URL';
+      form.fileid = '未知文件名';
+    }
+    ruleFormRef.value.clearValidate('fileupload')
+  }
+
+  // 文件下载
+  const dowload = async (url) => {
+    window.open(url)
+  }
+  // 富文本文件上传
+  const onUploadImg = async (files, callback) => {
+    let i = 0;
+    const res = await Promise.all(
+        files.map((file) => {
+
+          if (i > 0) {
+
+            return false
+          }
+          return new Promise((rev, rej) => {
+            const formdata = new FormData();
+            formdata.append('file', file);
+
+            request
+                .post('/file/upload', formdata, {
+                  headers: {
+                    'Content-Type': 'multipart/form-data',
+                  }
+                })
+                .then((res) => {
+                  i++
+                  rev(res.data)
+                })
+                .catch((error) => rej(error));
+          });
+
+        })
+    );
+    callback(res);
+  }
+
+
+</script>
+<template>
+  <!-- PC端布局 -->
+  <div  v-if="!isMobile">
+    <el-row class="page">
+      <!-- 分页查询表单按钮-->
+      <el-col>
+        <el-form :inline="true">
+          <!-- 查询输入框-->
+          <el-row>
+            <el-col>
+              <el-form-item label-width="5px">
+                <el-input v-model="name" placeholder="输入姓名"/>
+              </el-form-item>
+              <el-form-item label-width="5px">
+                <el-radio-group v-model="result" size="large" fill="#6cf" @change="load">
+                  <el-radio-button label="同意修改" value="同意修改" />
+                  <el-radio-button label="拒绝修改" value="拒绝修改" />
+                </el-radio-group>
+              </el-form-item>
+
+              <!-- 查询按钮 and 重置按钮-->
+              <el-form-item label-width="5px">
+                <el-button type="primary" :icon="Search" @click="load">查询</el-button>
+                <el-button type="warning" :icon="Refresh" @click="handleReset">重置</el-button>
+              </el-form-item>
+            </el-col>
+          </el-row>
+        </el-form>
+      </el-col>
+
+      <!-- 新增和批量按钮 -->
+      <el-col class="page-operate--layout">
+        <!-- 新增 -->
+        <div>
+          <el-button type="primary" :icon="Plus" @click="handleAdd" size="small" plain>新增</el-button>
+        </div>
+        <!-- 批量导入 -->
+        <div>
+          <el-upload action="" :before-upload="beforeBatchUpload" :show-file-list="true">
+            <el-button type="success" :icon="Upload" size="small" plain>批量导入</el-button>
+          </el-upload>
+        </div>
+        <!-- 批量删除 -->
+        <div>
+          <el-popconfirm
+              confirm-button-text="确定"
+              cancel-button-text="取消"
+              :icon="InfoFilled"
+              icon-color="#626AEF"
+              title="确认要批量删除吗？"
+              @confirm="handleBatchDel"
+              @cancel="load"
+          >
+            <template #reference>
+              <el-button type="danger" :disabled="disabled" :icon="Delete" size="small" plain>批量删除</el-button>
+            </template>
+          </el-popconfirm>
+        </div>
+
+        <div>
+          <el-button
+              type="warning"
+              :icon="Download"
+              :disabled="disabled"
+              size="small"
+              @click="handleBatchExport"
+              plain
+          >批量导出</el-button>
+        </div>
+      </el-col>
+
+      <!-- 表格页面-->
+      <el-col class="page-table">
+        <el-table
+            :data="tableData"
+            :header-cell-style="{ background: '#cceec8', color: '#666063' }"
+            @selection-change="handleSelectionChange"
+            stripe
+            border
+            highlight-current-row
+        >
+          <el-table-column type="selection" width="55"/>
+          <el-table-column type="index" label="序号" align="center" width="70" />
+          <el-table-column prop="name" label="姓名" align="center" width="80"/>
+          <el-table-column prop="feedbackinfo" label="内容描述" align="center" width="120"/>
+          <el-table-column prop="content" label="问题截图" align="center" width="110">
+            <template #default="scope">
+              <el-image
+                  style="width: 50px; height: 50px"
+                  :src="JSON.parse(scope.row.content).map(item=>item.url)[0]"
+                  :preview-src-list="JSON.parse(scope.row.content).map(item=>item.url)"
+                  :zoom-rate="1.2"
+                  :max-scale="7"
+                  :preview-teleported="true"
+                  :min-scale="0.2"
+                  :initial-index="0"
+                  fit="contain"
+              />
+            </template>
+          </el-table-column>
+          <el-table-column prop="status" label="处理状态" align="center" width="90">
+            <template #default="scope">
+              <el-tag v-if="scope.row.status==='未处理'" type="danger">{{scope.row.status}}</el-tag>
+              <el-tag v-if="scope.row.status==='已处理'" type="success">{{scope.row.status}}</el-tag>
+              <span v-else></span>
+            </template>
+          </el-table-column>
+          <el-table-column prop="result" label="处理结果" align="center" width="100">
+            <template #default="scope">
+              <el-tag v-if="scope.row.result==='同意修改'" type="success">{{scope.row.result}}</el-tag>
+              <el-tag v-if="scope.row.result==='拒绝修改'" type="danger">{{scope.row.result}}</el-tag>
+              <span v-else></span>
+            </template>
+          </el-table-column>
+          <el-table-column prop="createTime" label="创建时间" align="center" width="160" />
+          <el-table-column prop="updateTime" label="修改时间" align="center" width="160" />
+          <el-table-column label="文件名称" align="center" width="100">
+            <template #default="scope">
+              <span>{{ scope.row.fileid }}</span>
+            </template>
+          </el-table-column>
+          <el-table-column prop="fileupload" label="文件下载" align="center" width="100">
+            <template #default="scope">
+              <el-button class="ml-2" type="success" size="small" @click="dowload(scope.row.fileupload)">下载</el-button>
+            </template>
+          </el-table-column>
+          <el-table-column prop="reason" label="备注" align="center" width="200">
+            <template #default="scope">
+              <div class="remark-display" style="text-align: left;" v-html="formatRemark(scope.row.reason)"></div>
+            </template>
+          </el-table-column>
+          <el-table-column label="操作" align="center" width="350">
+            <template #default="scope">
+              <div class="page-table-editout--layout">
+                <div>
+                  <el-button
+                      type="primary"
+                      :icon="Edit"
+                      size="small"
+                      @click="handleUpdate(scope.row.id)"
+                  >编辑</el-button>
+                </div>
+                <div>
+                  <el-button
+                      type="success"
+                      :icon="Check"
+                      size="small"
+                      @click="handleApprove(scope.row,'同意修改')"
+                  >同意修改</el-button>
+                </div>
+                <div>
+                  <el-button
+                      type="danger"
+                      :icon="CircleCloseFilled"
+                      size="small"
+                      @click="handleApprove(scope.row,'拒绝修改')"
+                  >拒绝修改</el-button>
+                </div>
+                <div>
+                  <el-popconfirm
+                      confirm-button-text="确定"
+                      cancel-button-text="取消"
+                      :icon="InfoFilled"
+                      icon-color="#626AEF"
+                      title="确认要删除吗？"
+                      @confirm="handleDel(scope.row.id)"
+                      @cancel="load"
+                  >
+                    <template #reference>
+                      <el-button type="danger" :icon="Delete" size="small">删除</el-button>
+                    </template>
+                  </el-popconfirm>
+                </div>
+              </div>
+            </template>
+          </el-table-column>
+        </el-table>
+
+        <!-- 分页按钮-->
+        <div class="page-pagination">
+          <el-pagination
+              :current-page="pageNum"
+              :page-size="pageSize"
+              :page-sizes="[10, 20, 30, 50, 100, 500, 1000]"
+              layout="total, sizes, prev, pager, next, jumper"
+              :total="Number(total)"
+              @size-change="handleSizeChange"
+              @current-change="handleCurrentChange"
+          />
+        </div>
+      </el-col>
+    </el-row>
+
+    <!-- PC端编辑弹框 -->
+    <el-drawer
+        v-model="dialogVisible"
+        :title="headerTitle"
+        :before-close="handleClose"
+        append-to-body
+        size="40%"
+    >
+      <el-form
+          ref="ruleFormRef"
+          :model="form"
+          :rules="rules"
+          label-width="120px"
+          label-position="left"
+          class="ruleForm"
+          :size="formSize"
+          status-icon
+      >
+        <el-form-item label="内容描述" prop="feedbackinfo">
+          <el-input v-model="form.feedbackinfo" type="textarea" rows="5"/>
+        </el-form-item>
+
+        <el-form-item label="问题截图" prop="content">
+          <el-upload
+              v-model:file-list="imgListcontent"
+              class="upload-demo"
+              drag
+              action="http://10.9.106.35:9090/api/file/upload"
+              :on-preview="handlePreviewcontent"
+              :on-remove="handleRemovecontent"
+              :on-success="handleSucesscontent"
+              list-type="picture"
+          >
+            <el-button type="primary">点击上传</el-button>
+            <template #tip>
+              <div class="el-upload__tip"></div>
+            </template>
+          </el-upload>
+          <span style="color: red; margin-left: 10px;">
+            注:如有需要可上传多个问题截图或佐证图片,支持拖拽上传!
+          </span>
+        </el-form-item>
+
+        <el-form-item label="备注" prop="reason">
+          <el-input
+              v-model="form.reason"
+              type="textarea"
+              rows="10"
+              style="width: 500px;"
+              @input="handleRemarkInput"
+          ></el-input>
+        </el-form-item>
+
+        <el-form-item label="文件名称" prop="fileid">
+          <el-input v-model="form.fileid"/>
+        </el-form-item>
+
+        <el-form-item label="文件上传" prop="fileupload">
+          <el-upload drag action="" :before-upload="uploadfileupload" :show-file-list="true">
+            <el-button type="primary" size="large">点击上传</el-button>
+          </el-upload>
+        </el-form-item>
+      </el-form>
+      <template #footer>
+        <div class="el-drawer__footer-container--line">
+          <el-button @click="handleResetForm(ruleFormRef)">取消</el-button>
+          <el-button type="primary" @click="handleSubmitForm(ruleFormRef)">提交</el-button>
+        </div>
+      </template>
+    </el-drawer>
+  </div>
+  <!-- 移动端布局 -->
+  <div class="mobile-container" v-else>
+    <!-- 页面标题 -->
+<!--    <div class="page-title">
+      <span>反馈管理</span>
+      <span class="total-count">共{{total}}条</span>
+    </div>-->
+    <!-- 搜索区域 -->
+    <div >
+      <div >
+        <el-input
+            v-model="name"
+            placeholder="请输入姓名"
+            clearable
+        >
+        </el-input>
+      </div>
+<!--      <div class="search-item" style="display: flex; gap: 8px;">
+        <el-button type="primary" @click="load" style="flex: 1;">查询</el-button>
+        <el-button @click="handleReset" style="flex: 1;">重置</el-button>
+      </div>
+      <div class="search-item">
+        <el-radio-group v-model="result" size="large" @change="load">
+          <el-radio-button label="同意修改" value="同意修改" />
+          <el-radio-button label="拒绝修改" value="拒绝修改" />
+        </el-radio-group>
+      </div>-->
+      <!-- 移动端操作按钮区域 -->
+      <div >
+        <el-row :gutter="10">
+          <!-- 选择按钮 -->
+<!--          <el-col :span="6">
+            <el-button
+                type="primary"
+                size="small"
+                plain
+                :icon="Selection"
+                @click="handleSelect"            style="background-color: #f5f7fa; border-color: #dcdfe6; color: #409eff;"
+            >
+              选择
+            </el-button>
+          </el-col>-->
+
+          <!-- 重置按钮 -->
+          <el-col :span="6">
+            <el-button
+                type="warning"
+                size="small"
+                plain
+                :icon="Refresh"
+                @click="handleReset"            style="background-color: #fff8e1; border-color: #ffe0b2; color: #ff9800;"
+            >
+              重置
+            </el-button>
+          </el-col>
+
+          <!-- 下载按钮 -->
+<!--          <el-col :span="6">
+            <el-button
+                type="success"
+                size="small"
+                plain
+                :icon="Download"
+                @click="handleDownload"            style="background-color: #e8f5e8; border-color: #c8e6c9; color: #4caf50;"
+            >
+              下载
+            </el-button>
+          </el-col>-->
+
+          <!-- 上传按钮 -->
+<!--          <el-col :span="6">
+            <el-button
+                type="info"
+                size="small"
+                plain
+                :icon="Upload"
+                @click="handleUpload"            style="background-color: #e3f2fd; border-color: #bbdefb; color: #2196f3;"
+            >
+              上传
+            </el-button>
+          </el-col>-->
+
+          <!-- 删除按钮 -->
+          <el-col :span="6">
+            <el-button
+                type="danger"
+                size="small"
+                plain
+                :icon="Delete"
+                @click="handleDelete"            style="background-color: #ffebee; border-color: #ffcdd2; color: #f44336;"
+            >
+              批量删除
+            </el-button>
+          </el-col>
+        </el-row>
+      </div>
+    </div>
+    <!-- 数据卡片列表 -->
+    <div class="card-list">
+      <div v-if="tableData.length === 0" class="empty-state">
+        <div class="empty-icon">📄</div>
+        <div>暂无数据</div>
+      </div>
+
+      <div
+          v-for="(item, index) in tableData"
+          :key="item.id"
+          class="data-card"
+          @click="toggleCardExpansion(index)"
+      >
+        <div class="card-header">
+          <div class="user-info">
+            <div class="user-name">{{'姓名:'+ item.name}}</div>
+          </div>
+          <div
+              class="status-badge"
+              :class="{
+              'status-pending': item.status === '未处理',
+              'status-completed': item.status === '已处理',
+              'status-approved': item.result === '同意修改',
+              'status-rejected': item.result === '拒绝修改'
+            }"
+          >
+            {{item.status}} {{item.result ? `- ${item.result}` : ''}}
+          </div>
+        </div>
+
+        <div class="card-content">
+          <div class="content-section">
+            <div class="section-title">内容描述</div>
+            <div class="section-content">{{item.feedbackinfo}}</div>
+          </div>
+
+          <div v-if="item.content && item.content !== '[]'" class="content-section">
+            <div class="section-title">问题截图</div>
+            <div class="images-preview">
+              <img
+                  v-for="(img, idx) in JSON.parse(item.content)"
+                  :key="idx"
+                  :src="img.url"
+                  class="preview-image"
+                  @click.stop="previewImage(JSON.parse(item.content), idx)"
+              >
+            </div>
+          </div>
+
+          <div v-if="item.reason" class="content-section">
+            <div class="section-title">备注</div>
+            <div class="section-content">{{item.reason}}</div>
+          </div>
+
+          <div v-if="item.fileid" class="content-section">
+            <div class="section-title">文件名称</div>
+            <div class="section-content">{{item.fileid}}</div>
+          </div>
+          <div v-if="item.createTime" class="content-section">
+            <div class="section-title">创建时间</div>
+            <div class="section-content">{{item.createTime}}</div>
+          </div>
+          <div v-if="item.updateTime" class="content-section">
+            <div class="section-title">修改时间</div>
+            <div class="section-content">{{item.updateTime}}</div>
+          </div>
+        </div>
+
+        <div class="card-footer">
+          <div class="action-buttons">
+            <el-button
+                size="small"
+                @click.stop="handleUpdate(item.id)"
+            >编辑</el-button>
+
+            <el-button
+                size="small"
+                type="success"
+                @click.stop="handleApprove(item, '同意修改')"
+                v-if="item.status === '未处理'"
+            >同意</el-button>
+
+            <el-button
+                size="small"
+                type="danger"
+                @click.stop="handleApprove(item, '拒绝修改')"
+                v-if="item.status === '未处理'"
+            >拒绝</el-button>
+
+            <el-button
+                size="small"
+                type="danger"
+                @click.stop="handleDel(item.id)"
+            >删除</el-button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <!-- 分页 -->
+<!--    <div class="pagination-area">
+      <el-pagination
+          :current-page="pageNum"
+          :page-size="pageSize"
+          :total="Number(total)"
+          layout="prev, pager, next"
+          @current-change="handleCurrentChange"
+      />
+    </div>-->
+    <!-- 分页按钮-->
+    <div class="page-pagination">
+      <el-pagination
+          :current-page="pageNum"
+          :page-size="pageSize"
+          :page-sizes="[10, 20, 30, 50, 100, 500, 1000]"
+          layout="total, sizes, prev, pager, next, jumper"
+          :total="Number(total)"
+          @size-change="handleSizeChange"
+          @current-change="handleCurrentChange"
+      />
+    </div>
+  </div>
+  <!-- 移动端表单抽屉 -->
+  <div class="mobile-drawer" :class="{ active: dialogVisible && isMobile }">
+    <div class="drawer-header">
+      <div class="drawer-title">{{headerTitle}}</div>
+      <div class="drawer-close" @click="dialogVisible = false">×</div>
+    </div>
+
+    <div class="drawer-content">
+      <div class="form-item">
+        <label class="form-label">内容描述</label>
+        <el-input
+            v-model="form.feedbackinfo"
+            type="textarea"
+            rows="4"
+            placeholder="请输入内容描述"
+        />
+      </div>
+
+      <div class="form-item">
+        <label class="form-label">问题截图</label>
+        <el-upload
+            v-model:file-list="imgListcontent"
+            class="upload-demo"
+            action="http://10.9.106.35:9090/api/file/upload"
+            :on-preview="handlePreviewcontent"
+            :on-remove="handleRemovecontent"
+            :on-success="handleSucesscontent"
+            list-type="picture"
+            multiple
+        >
+          <el-button type="primary">点击上传</el-button>
+          <template #tip>
+            <div style="color: #909399; font-size: 12px; margin-top: 8px;">
+              支持上传多个问题截图
+            </div>
+          </template>
+        </el-upload>
+      </div>
+
+      <div class="form-item">
+        <label class="form-label">备注</label>
+        <el-input
+            v-model="form.reason"
+            type="textarea"
+            rows="4"
+            placeholder="请输入备注"
+            @input="handleRemarkInput"
+        />
+      </div>
+
+      <div class="form-item">
+        <label class="form-label">文件上传</label>
+        <el-upload
+            drag
+            action=""
+            :before-upload="uploadfileupload"
+            :show-file-list="true"
+        >
+          <div style="padding: 20px 0;">
+            <el-icon style="font-size: 48px; color: #c0c4cc;"><UploadFilled /></el-icon>
+            <div style="margin-top: 8px; color: #606266;">点击或拖拽文件到此处上传</div>
+          </div>
+        </el-upload>
+      </div>
+
+      <div style="margin-top: 32px;">
+        <el-button @click="dialogVisible = false" style="width: 48%; margin-right: 4%;">取消</el-button>
+        <el-button type="primary" @click="handleSubmitForm(ruleFormRef)" style="width: 48%;">提交</el-button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 移动端底部操作栏 -->
+<!--  <div class="bottom-action-bar" v-if="isMobile">
+    <el-button type="primary" @click="handleAdd" style="flex: 1;">新增反馈</el-button>
+    <el-button @click="load" style="flex: 1;">刷新</el-button>
+  </div>-->
+
+  <!-- 图片预览遮罩 -->
+  <div v-if="imagePreviewVisible" class="image-preview-mask" @click="imagePreviewVisible = false">
+    <div class="image-preview-content">
+      <img :src="currentPreviewImage" class="preview-full-image">
+    </div>
+  </div>
+</template>
+
+<!--<template>
+  &lt;!&ndash;  编辑弹框&ndash;&gt;
+  <el-drawer
+      :modelValue="dialogVisible"
+      :title="headerTitle"
+      :before-close="handleClose"
+      append-to-body
+      size="40%"
+
+
+  >
+
+    <el-form
+        ref="ruleFormRef"
+        :model="form"
+        :rules="rules"
+        label-width="120px"
+        label-position="left"
+        class="ruleForm"
+        :size="formSize"
+        status-icon
+    >
+
+                      <el-form-item label="内容描述" prop="feedbackinfo">
+                        <el-input v-model="form.feedbackinfo" type="textarea" rows="5"/>
+                      </el-form-item>
+
+                  <el-form-item label="问题截图" prop="content">
+                    <el-upload
+                        v-model:file-list="imgListcontent"
+                        class="upload-demo"
+                        drag
+                        action="http://10.9.106.35:9090/api/file/upload"
+                        :on-preview="handlePreviewcontent"
+                        :on-remove="handleRemovecontent"
+                        :on-success="handleSucesscontent"
+                        list-type="picture"
+                    >
+                      <el-button type="primary">点击上传</el-button>
+                      <template #tip>
+                        <div class="el-upload__tip">
+
+                        </div>
+                      </template>
+                    </el-upload>
+                    <span style="color: red; margin-left: 10px;">
+                        注:如有需要可上传多个问题截图或佐证图片,支持拖拽上传!
+                        </span>
+                  </el-form-item>
+&lt;!&ndash;                      <el-form-item label="处理状态" prop="status">
+                        <el-input v-model="form.status"/>
+                      </el-form-item>
+
+                      <el-form-item label="处理结果" prop="result">
+                        <el-input v-model="form.result"/>
+                      </el-form-item>&ndash;&gt;
+
+                      <el-form-item label="备注" prop="reason">
+                        <el-input
+                            v-model="form.reason"
+                            type="textarea"
+                            rows="10"
+                            style="width: 500px;"
+                            @input="handleRemarkInput"
+
+                        ></el-input>
+                      </el-form-item>
+
+                      <el-form-item label="文件名称" prop="fileid">
+                        <el-input v-model="form.fileid"/>
+                      </el-form-item>
+
+                  <el-form-item label="文件上传" prop="fileupload">
+                    <el-upload drag  action="" :before-upload="uploadfileupload" :show-file-list="true">
+                      <el-button type="primary" size="large">点击上传</el-button>
+                    </el-upload>
+                  </el-form-item>
+
+
+    </el-form>
+    <template #footer>
+      <div class="el-drawer__footer-container&#45;&#45;line">
+        <el-button @click="handleResetForm(ruleFormRef)">取消</el-button>
+        <el-button type="primary" @click="handleSubmitForm(ruleFormRef)"> 提交 </el-button>
+      </div>
+    </template>
+  </el-drawer>
+
+  <el-row class="page">
+    &lt;!&ndash;  分页查询表单按钮&ndash;&gt;
+    <el-col>
+      <el-form :inline="true">
+        &lt;!&ndash;        查询输入框&ndash;&gt;
+        <el-row>
+          <el-col>
+
+
+                        <el-form-item label-width="5px">
+                          <el-input v-model="name" placeholder="输入姓名"/>
+                        </el-form-item>
+            <el-form-item label-width="5px">
+              <el-radio-group v-model="result" size="large" fill="#6cf" @change="load">
+                <el-radio-button label="同意修改" value="同意修改" />
+                <el-radio-button label="拒绝修改" value="拒绝修改" />
+              </el-radio-group>
+            </el-form-item>
+
+
+            &lt;!&ndash;        查询按钮 and 重置按钮&ndash;&gt;
+            <el-form-item label-width="5px">
+              <el-button type="primary" :icon="Search" @click="load">查询</el-button>
+              <el-button type="warning" :icon="Refresh" @click="handleReset">重置</el-button>
+            </el-form-item>
+          </el-col>
+        </el-row>
+
+      </el-form>
+    </el-col>
+    &lt;!&ndash; 新增和批量按钮 &ndash;&gt;
+    <el-col class="page-operate&#45;&#45;layout">
+      &lt;!&ndash;   新增   &ndash;&gt;
+      <div v-permission="'sys:feedback:add'">
+        <el-button type="primary" :icon="Plus" @click="handleAdd" size="small" plain
+        >新增
+        </el-button>
+      </div>
+      &lt;!&ndash;   批量导入   &ndash;&gt;
+      <div v-permission="'sys:feedback:batch:upload'">
+        <el-upload action="" :before-upload="beforeBatchUpload" :show-file-list="true">
+          <el-button type="success" :icon="Upload" size="small" plain>批量导入</el-button>
+        </el-upload>
+      </div>
+      &lt;!&ndash;   批量删除   &ndash;&gt;
+      <div v-permission="'sys:feedback:batch:delete'">
+        <el-popconfirm
+            confirm-button-text="确定"
+            cancel-button-text="取消"
+            :icon="InfoFilled"
+            icon-color="#626AEF"
+            title="确认要批量删除吗？"
+            @confirm="handleBatchDel"
+            @cancel="load"
+        >
+          <template #reference>
+            <el-button type="danger" :disabled="disabled" :icon="Delete" size="small" plain
+            >批量删除
+            </el-button>
+          </template>
+        </el-popconfirm>
+      </div>
+
+      <div v-permission="'sys:feedback:batch:export'">
+        <el-button
+            type="warning"
+            :icon="Download"
+            :disabled="disabled"
+            size="small"
+            @click="handleBatchExport"
+            plain
+        >批量导出
+        </el-button>
+      </div>
+    </el-col>
+    &lt;!&ndash;  pc端表格页面&ndash;&gt;
+    <el-col
+        class="page-table"
+    >
+      <el-table
+          :data="tableData"
+
+          :header-cell-style="{ background: '#cceec8', color: '#666063' }"
+          @selection-change="handleSelectionChange"
+          stripe
+          border
+          highlight-current-row
+      >
+        <el-table-column type="selection" width="55"/>
+                <el-table-column type="index"  label="序号" align="center"  width="70"  />
+        <el-table-column prop="name" label="姓名" align="center" width="80"/>
+        <el-table-column prop="feedbackinfo" label="内容描述" align="center" width="120"/>
+                <el-table-column prop="content" label="问题截图" align="center" width="110">
+                  <template #default="scope">
+                    <el-image
+                        style="width: 50px; height: 50px"
+                        :src="JSON.parse(scope.row.content).map(item=>item.url)[0]"
+                        :preview-src-list="JSON.parse(scope.row.content).map(item=>item.url)"
+                        :zoom-rate="1.2"
+                        :max-scale="7"
+                        :preview-teleported="true"
+                        :min-scale="0.2"
+                        :initial-index="0"
+                        fit="contain"
+                    />
+                  </template>
+                </el-table-column>
+&lt;!&ndash;        <el-table-column prop="content" label="问题截图" align="center" width="110">
+          <template #default="scope">
+            <el-image
+                v-if="scope.row.content && scope.row.content !== '[]'"      style="width: 50px; height: 50px"
+                :src="JSON.parse(scope.row.content)[0]?.url"
+                :preview-src-list="JSON.parse(scope.row.content).map(item => item.url)"
+                :zoom-rate="1.2"
+                :max-scale="7"
+                :preview-teleported="true"
+                :min-scale="0.2"
+                :initial-index="0"
+                fit="contain"
+            />
+            <span v-else>无图片</span>
+          </template><el-table-column label="文件名称" align="center" width="100">
+          <template #default="scope">
+            <span>{{ scope.row.fileid }}</span>
+          </template>
+        </el-table-column>
+        </el-table-column>&ndash;&gt;
+
+        <el-table-column prop="status" label="处理状态" align="center" width="90">
+          <template #default="scope">
+            <el-tag v-if="scope.row.status==='未处理'" type="danger">{{scope.row.status}}</el-tag>
+            <el-tag v-if="scope.row.status==='已处理'" type="success">{{scope.row.status}}</el-tag>
+            <span v-else></span>
+          </template>
+        </el-table-column>
+        <el-table-column prop="result" label="处理结果" align="center" width="100">
+          <template #default="scope">
+            <el-tag v-if="scope.row.result==='同意修改'" type="success">{{scope.row.result}}</el-tag>
+            <el-tag v-if="scope.row.result==='拒绝修改'" type="danger">{{scope.row.result}}</el-tag>
+            <span v-else></span>
+          </template>
+        </el-table-column>
+        <el-table-column prop="createTime" label="创建时间" align="center" width="160" />
+        <el-table-column prop="updateTime" label="修改时间" align="center" width="160" />
+        <el-table-column label="文件名称" align="center" width="100">
+          <template #default="scope">
+            <span>{{ scope.row.fileid }}</span>
+          </template>
+        </el-table-column>
+                <el-table-column prop="fileupload" label="文件下载" align="center" width="100">
+                  <template #default="scope">
+                    <el-button class="ml-2" type="success" size="small" @click="dowload(scope.row.fileupload)">下载</el-button>
+                  </template>
+                </el-table-column>
+        <el-table-column prop="reason" label="备注" align="center" width="200">
+          <template #default="scope">
+            <div class="remark-display"  style="text-align: left;" v-html="formatRemark(scope.row.reason)"></div>
+          </template>
+        </el-table-column>
+        <el-table-column label="操作" align="center" width="350">
+          <template #default="scope">
+            <div class="page-table-editout&#45;&#45;layout">
+              <div v-permission="'sys:feedback:update'">
+                <el-button
+                    type="primary"
+                    :icon="Edit"
+                    size="small"
+                    @click="handleUpdate(scope.row.id)"
+                >编辑
+                </el-button>
+              </div>
+              <div>
+                <el-button
+                    type="success"
+                    :icon="Check"
+                    size="small"
+                    @click="handleApprove(scope.row,'同意修改')"
+                    v-permission="'sys:feedback:approve'"
+                >同意修改
+                </el-button>
+              </div>
+              <div>
+                <el-button
+                    type="danger"
+                    :icon="CircleCloseFilled"
+                    size="small"
+                    @click="handleApprove(scope.row,'拒绝修改')"
+                    v-permission="'sys:feedback:reject'"
+                >拒绝修改
+                </el-button>
+              </div>
+              <div v-permission="'sys:feedback:delete'">
+                <el-popconfirm
+                    confirm-button-text="确定"
+                    cancel-button-text="取消"
+                    :icon="InfoFilled"
+                    icon-color="#626AEF"
+                    title="确认要删除吗？"
+                    @confirm="handleDel(scope.row.id)"
+                    @cancel="load"
+                >
+                  <template #reference>
+                    <el-button type="danger" :icon="Delete" size="small">删除</el-button>
+                  </template>
+                </el-popconfirm>
+              </div>
+            </div>
+          </template>
+        </el-table-column>
+      </el-table>
+      &lt;!&ndash;      分页按钮&ndash;&gt;
+      <div class="page-pagination">
+        <el-pagination
+            :current-page="pageNum"
+            :page-size="pageSize"
+            :page-sizes="[10, 20, 30, 50, 100, 500, 1000]"
+
+            layout="total, sizes, prev, pager, next, jumper"
+            :total="Number(total)"
+            @size-change="handleSizeChange"
+            @current-change="handleCurrentChange"
+        />
+      </div>
+    </el-col>
+  </el-row>
+</template>-->
+
+<style scoped lang="scss">
+/* 移动端样式 */
+.mobile-container {
+  max-width: 100%;
+  padding: 1px;
+}
+.page-title {
+  font-size: 20px;
+  font-weight: 600;
+  margin-bottom: 16px;
+  color: #303133;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.search-area {
+  background: white;
+  border-radius: 12px;
+  padding: 16px;
+  box-shadow: 0 2px 12px 0 rgba(0, 0, 0, 0.05);
+  margin-bottom: 16px;
+}
+
+.search-item {
+  margin-bottom: 12px;
+}
+
+.action-area {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 16px;
+  flex-wrap: wrap;
+}
+
+.action-btn {
+  flex: 1;
+  min-width: 80px;
+}
+
+.card-list {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.data-card {
+  background: white;
+  border-radius: 12px;
+  overflow: hidden;
+  box-shadow: 0 2px 12px 0 rgba(0, 0, 0, 0.05);
+  transition: all 0.3s ease;
+}
+
+.data-card:active {
+  transform: scale(0.98);
+}
+
+.card-header {
+  padding: 16px;
+  border-bottom: 1px solid #ebeef5;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.user-info {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.avatar {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background-color: #409eff;
+  color: white;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 500;
+}
+
+.user-name {
+  font-weight: 500;
+  font-size: 16px;
+}
+
+.status-badge {
+  padding: 4px 10px;
+  border-radius: 12px;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.status-pending {
+  background-color: #fef0f0;
+  color: #f56c6c;
+}
+
+.status-completed {
+  background-color: #f0f9ff;
+  color: #409eff;
+}
+
+.status-approved {
+  background-color: #f0f9eb;
+  color: #67c23a;
+}
+
+.status-rejected {
+  background-color: #fef0f0;
+  color: #f56c6c;
+}
+
+.card-content {
+  padding: 16px;
+}
+
+.content-section {
+  margin-bottom: 16px;
+}
+
+.section-title {
+  font-size: 14px;
+  color: #909399;
+  margin-bottom: 6px;
+}
+
+.section-content {
+  font-size: 15px;
+  color: #303133;
+}
+
+.images-preview {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding-bottom: 8px;
+}
+
+.preview-image {
+  width: 80px;
+  height: 80px;
+  border-radius: 6px;
+  object-fit: cover;
+  flex-shrink: 0;
+}
+
+.card-footer {
+  padding: 16px;
+  border-top: 1px solid #ebeef5;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.time-info {
+  font-size: 12px;
+  color: #909399;
+}
+
+.action-buttons {
+  display: flex;
+  gap: 8px;
+}
+
+.bottom-action-bar {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  background: white;
+  padding: 12px 16px;
+  box-shadow: 0 -2px 12px 0 rgba(0, 0, 0, 0.05);
+  display: flex;
+  justify-content: space-between;
+  z-index: 1000;
+}
+
+.mobile-drawer {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: white;
+  z-index: 2000;
+  overflow-y: auto;
+  transform: translateX(100%);
+  transition: transform 0.3s ease;
+}
+
+.mobile-drawer.active {
+  transform: translateX(0);
+}
+
+.drawer-header {
+  padding: 16px;
+  border-bottom: 1px solid #ebeef5;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  position: sticky;
+  top: 0;
+  background: white;
+  z-index: 10;
+}
+
+.drawer-title {
+  font-size: 18px;
+  font-weight: 500;
+}
+
+.drawer-close {
+  font-size: 20px;
+  color: #909399;
+}
+
+.drawer-content {
+  padding: 16px;
+}
+
+.form-item {
+  margin-bottom: 20px;
+}
+
+.form-label {
+  display: block;
+  margin-bottom: 8px;
+  font-weight: 500;
+  font-size: 15px;
+}
+
+.pagination-area {
+  margin-top: 20px;
+  display: flex;
+  justify-content: center;
+}
+
+.empty-state {
+  text-align: center;
+  padding: 40px 20px;
+  color: #909399;
+}
+
+.empty-icon {
+  font-size: 48px;
+  margin-bottom: 16px;
+  color: #c0c4cc;
+}
+
+.image-preview-mask {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(0, 0, 0, 0.8);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 3000;
+}
+
+.preview-full-image {
+  max-width: 90%;
+  max-height: 90%;
+  border-radius: 8px;
+}
+
+/* 响应式调整 */
+@media (max-width: 480px) {
+  .action-buttons {
+    flex-direction: column;
+    width: 100%;
+  }
+
+  .action-btn {
+    width: 100%;
+  }
+}
+
+/* 表格样式 */
+:deep(.el-table tbody tr:hover > td) {
+  background-color: #f2e2e2 !important;
+}
+
+.remark-display {
+  text-align: left;
+}
+:deep(.el-table tbody tr:hover > td) {
+  background-color: #f2e2e2 !important;
+}
+// 移动端操作栏样式
+.mobile-operation-bar {
+  margin-bottom: 15px;
+
+  .el-row {
+    display: flex;
+    gap: 8px;
+
+    .el-col {
+      flex: 1;
+      min-width: 80px;
+    }
+
+    .el-button {
+      width: 100%;
+      height: 40px;
+      font-size: 14px;
+      padding: 0;
+
+      &:hover {
+        transform: scale(0.98);
+      }
+    }
+  }
+}
+</style>

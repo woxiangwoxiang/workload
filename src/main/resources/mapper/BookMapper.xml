@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.example.authority.mapper.BookMapper">
+
+    <!-- 通用查询映射结果 -->
+    <resultMap id="BaseResultMap" type="com.example.authority.entity.Book">
+        <id column="id" property="id" />
+        <result column="title" property="title" />
+        <result column="author" property="author" />
+        <result column="otherauthors" property="otherauthors" />
+        <result column="publishdate" property="publishdate" />
+        <result column="publisher" property="publisher" />
+        <result column="wordcount" property="wordcount" />
+        <result column="workload" property="workload" />
+        <result column="remarks" property="remarks" />
+        <result column="fileid" property="fileid" />
+        <result column="fileupload" property="fileupload" />
+        <result column="pictureid" property="pictureid" />
+        <result column="yearid" property="yearid" />
+        <result column="status" property="status" />
+        <result column="opinion" property="opinion" />
+        <result column="update_time" property="updateTime" />
+        <result column="statusid" property="statusid" />
+        <result column="nameid" property="nameid" />
+        <result column="employeeid" property="employeeid" />
+    </resultMap>
+
+</mapper>

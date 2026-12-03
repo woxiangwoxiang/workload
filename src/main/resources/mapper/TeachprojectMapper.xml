@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.example.authority.mapper.TeachprojectMapper">
+
+    <!-- 通用查询映射结果 -->
+    <resultMap id="BaseResultMap" type="com.example.authority.entity.Teachproject">
+        <id column="id" property="id" />
+        <result column="name" property="name" />
+        <result column="leader" property="leader" />
+        <result column="startendtime" property="startendtime" />
+        <result column="budget" property="budget" />
+        <result column="category" property="category" />
+        <result column="level" property="level" />
+        <result column="workload" property="workload" />
+        <result column="remarks" property="remarks" />
+        <result column="fileid" property="fileid" />
+        <result column="fileupload" property="fileupload" />
+        <result column="pictureid" property="pictureid" />
+        <result column="yearid" property="yearid" />
+        <result column="status" property="status" />
+        <result column="opinion" property="opinion" />
+        <result column="update_time" property="updateTime" />
+        <result column="statusid" property="statusid" />
+        <result column="nameid" property="nameid" />
+        <result column="employeeid" property="employeeid" />
+    </resultMap>
+
+</mapper>

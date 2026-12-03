@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.example.authority.mapper.FeeinfoMapper">
+
+    <!-- 通用查询映射结果 -->
+    <resultMap id="BaseResultMap" type="com.example.authority.entity.Feeinfo">
+        <id column="id" property="id" />
+        <result column="name" property="name" />
+        <result column="employeeid" property="employeeid" />
+        <result column="department" property="department" />
+        <result column="quality1" property="quality1" />
+        <result column="qualityremark1" property="qualityremark1" />
+        <result column="quality2" property="quality2" />
+        <result column="qualityremark2" property="qualityremark2" />
+        <result column="interviewfee" property="interviewfee" />
+        <result column="supervisionfee" property="supervisionfee" />
+        <result column="partyfee" property="partyfee" />
+        <result column="teacherfee" property="teacherfee" />
+        <result column="otherfee1" property="otherfee1" />
+        <result column="otherremark1" property="otherremark1" />
+        <result column="otherfee2" property="otherfee2" />
+        <result column="otherremark2" property="otherremark2" />
+        <result column="otherfee3" property="otherfee3" />
+        <result column="otherremark3" property="otherremark3" />
+        <result column="yearid" property="yearid" />
+        <result column="money" property="money" />
+    </resultMap>
+
+</mapper>

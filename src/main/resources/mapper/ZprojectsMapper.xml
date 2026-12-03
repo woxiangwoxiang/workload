@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.example.authority.mapper.ZprojectsMapper">
+
+    <!-- 通用查询映射结果 -->
+    <resultMap id="BaseResultMap" type="com.example.authority.entity.Zprojects">
+        <id column="id" property="id" />
+        <result column="reportyear" property="reportyear" />
+        <result column="projectname" property="projectname" />
+        <result column="projectsource" property="projectsource" />
+        <result column="principal" property="principal" />
+        <result column="participants" property="participants" />
+        <result column="time" property="time" />
+        <result column="startendtime" property="startendtime" />
+        <result column="contractcost" property="contractcost" />
+        <result column="receivedcost" property="receivedcost" />
+        <result column="projectlevel" property="projectlevel" />
+        <result column="firstyear" property="firstyear" />
+        <result column="secondyear" property="secondyear" />
+        <result column="thirdyear" property="thirdyear" />
+        <result column="fourthyear" property="fourthyear" />
+        <result column="fifthyear" property="fifthyear" />
+        <result column="currentyear" property="currentyear" />
+        <result column="comment" property="comment" />
+        <result column="alljidian" property="alljidian" />
+        <result column="fileid" property="fileid" />
+        <result column="fileupload" property="fileupload" />
+        <result column="yearid" property="yearid" />
+        <result column="pictureid" property="pictureid" />
+        <result column="status" property="status" />
+        <result column="opinion" property="opinion" />
+        <result column="update_time" property="updateTime" />
+        <result column="statusid" property="statusid" />
+        <result column="nameid" property="nameid" />
+        <result column="employeeid" property="employeeid" />
+    </resultMap>
+
+</mapper>
